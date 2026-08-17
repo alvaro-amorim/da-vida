@@ -1,73 +1,306 @@
-# Dá Vida
+# ✨ Dá Vida
 
-MVP mobile infantil feito com Expo: a criança desenha em um quadro e toca em **Dar Vida** para receber uma ilustração gerada por IA. O app não possui login, banco de dados, câmera, upload de fotos ou coleta de dados pessoais. Somente o desenho criado no canvas é enviado ao Worker durante a geração; nenhuma imagem é persistida pelo backend.
+**Dá Vida** é um aplicativo mobile experimental em que crianças podem desenhar livremente em um canvas e usar Inteligência Artificial para transformar o desenho em uma ilustração colorida, mantendo a ideia e a composição original.
 
-## Requisitos
+A proposta é tornar a interação com IA visual, simples e divertida:
+
+**desenhar → tocar em Dar Vida → ver o desenho ganhar vida.**
+
+> 🚧 Projeto em desenvolvimento — atualmente em fase de MVP.
+
+---
+
+## 🎨 Como funciona
+
+1. A criança desenha diretamente no canvas.
+2. Pode escolher cores, espessura, pincel ou borracha.
+3. O desenho é convertido para uma imagem PNG.
+4. O aplicativo envia a imagem para um Cloudflare Worker.
+5. O Worker utiliza o **Cloudflare Workers AI** para transformar o desenho.
+6. O resultado é devolvido ao aplicativo.
+7. A criança pode comparar o desenho original com a versão gerada e salvar a imagem.
+
+Não existe campo de prompt livre no aplicativo. A intenção é que a IA interprete o desenho que já existe, em vez de a criança precisar explicar em texto o que deseja gerar.
+
+---
+
+## ✨ Exemplo do fluxo
+
+```text
+┌──────────────────┐
+│                  │
+│     DESENHO      │
+│    DA CRIANÇA    │
+│                  │
+└────────┬─────────┘
+         │
+         │  PNG / Base64
+         ▼
+┌──────────────────┐
+│ Cloudflare Worker│
+└────────┬─────────┘
+         │
+         ▼
+┌──────────────────────────────┐
+│    Cloudflare Workers AI     │
+│                              │
+│ FLUX.2 Klein 4B              │
+└──────────────┬───────────────┘
+               │
+               ▼
+┌──────────────────┐
+│                  │
+│     DESENHO      │
+│   GANHA VIDA ✨  │
+│                  │
+└──────────────────┘
+```
+
+---
+
+## 📱 Funcionalidades atuais
+
+- Canvas de desenho com React Native Skia
+- Desenho por toque
+- 7 opções de cores
+- 3 espessuras de pincel
+- Pincel e borracha
+- Desfazer
+- Limpar desenho com confirmação
+- Feedback háptico
+- Botão **✦ Dar Vida**
+- Loading animado com doodles e mensagens lúdicas
+- Tratamento amigável de erros e nova tentativa
+- Comparação entre desenho original e resultado
+- Salvamento do resultado na galeria
+- Interface mobile-first
+
+---
+
+## 🤖 Inteligência Artificial
+
+A geração acontece no backend através do **Cloudflare Workers AI**.
+
+Modelo utilizado atualmente:
+
+```text
+@cf/black-forest-labs/flux-2-klein-4b
+```
+
+O desenho original é enviado como imagem de referência. O prompt utilizado pelo backend orienta o modelo a preservar os principais elementos, composição, posições relativas, silhueta e intenção do desenho, adicionando cores, profundidade, iluminação suave e detalhes amigáveis.
+
+A geração utiliza atualmente imagens de saída em:
+
+```text
+768 × 768
+```
+
+O Worker também possui uma implementação `mock`, permitindo testar o fluxo sem realizar geração real.
+
+---
+
+## 🧠 Arquitetura
+
+```text
+Expo / React Native
+        │
+        │ desenho
+        ▼
+React Native Skia
+        │
+        │ PNG Base64
+        ▼
+Cloudflare Worker
+        │
+        ▼
+Cloudflare Workers AI
+        │
+        ▼
+FLUX.2 Klein 4B
+        │
+        │ imagem gerada
+        ▼
+Aplicativo
+```
+
+O aplicativo não acessa diretamente o modelo de IA. Toda a comunicação com o provider acontece através do Worker.
+
+---
+
+## 🛠️ Stack
+
+### Mobile
+
+- React Native
+- Expo
+- TypeScript
+- Expo Router
+- React Native Skia
+- React Native Gesture Handler
+- Expo Haptics
+- Expo Media Library
+
+### Backend
+
+- Cloudflare Workers
+- TypeScript
+- Wrangler
+
+### IA
+
+- Cloudflare Workers AI
+- FLUX.2 Klein 4B
+
+---
+
+## 📂 Estrutura principal
+
+```text
+da-vida/
+├── app/
+│   └── index.tsx
+├── components/
+│   ├── drawing/
+│   └── generation/
+├── services/
+│   └── image-generation.ts
+├── worker/
+│   ├── src/
+│   │   ├── index.ts
+│   │   └── providers/
+│   │       ├── cloudflare.ts
+│   │       ├── mock.ts
+│   │       └── types.ts
+│   └── wrangler.jsonc
+├── assets/
+├── .env.example
+├── app.json
+└── package.json
+```
+
+---
+
+## 🚀 Rodando localmente
+
+### Requisitos
 
 - Node.js 20.19 ou superior
-- Expo Go no celular ou tablet
-- Conta Cloudflare e Wrangler autenticado para usar o provider `cloudflare`
+- npm
+- Expo Go
+- Conta Cloudflare para testar a geração real
+- Wrangler autenticado
 
-## Rodar o app
+Clone o repositório:
+
+```bash
+git clone https://github.com/alvaro-amorim/da-vida.git
+cd da-vida
+```
+
+Instale as dependências:
 
 ```bash
 npm install
-Copy-Item .env.example .env
-npx expo start
 ```
 
-No `.env`, defina a URL do Worker:
+Crie seu `.env` baseado no exemplo.
+
+### Windows PowerShell
+
+```powershell
+Copy-Item .env.example .env
+```
+
+### macOS / Linux
+
+```bash
+cp .env.example .env
+```
+
+Configure:
 
 ```env
 EXPO_PUBLIC_API_BASE_URL=http://192.168.X.X:8787
 ```
 
-Em um aparelho físico, `127.0.0.1` aponta para o próprio celular — nunca para o computador. Encontre o IP LAN do computador na mesma rede Wi-Fi (por exemplo, com `ipconfig`) e use-o no lugar de `192.168.X.X`. Reinicie o Expo após alterar a variável.
+Em um celular físico, use o IP local do computador que está executando o Worker.
 
-## Rodar o Worker localmente
+---
+
+## ☁️ Rodando o Worker
+
+Entre na pasta:
 
 ```bash
 cd worker
+```
+
+Instale as dependências:
+
+```bash
 npm install
-npx wrangler dev --ip 0.0.0.0 --port 8787
 ```
 
-O `--ip 0.0.0.0` permite que o celular/tablet na mesma LAN acesse o Worker. Verifique-o pelo navegador ou terminal em `http://IP_DO_PC:8787/health`.
-
-Para usar futuramente uma URL pública, faça deploy manualmente e configure `EXPO_PUBLIC_API_BASE_URL` com a URL `workers.dev`. O deploy **não** é executado automaticamente:
+Autentique o Wrangler, caso necessário:
 
 ```bash
-cd worker
-npx wrangler deploy
+npx wrangler login
 ```
 
-## Providers de imagem
-
-O Worker inicia em modo `mock`, configurado em [`worker/wrangler.jsonc`](worker/wrangler.jsonc). Ele retorna o próprio desenho e permite validar toda a sequência canvas → request → loading → resultado sem nenhum serviço externo.
-
-Para testar o provider Cloudflare, altere temporariamente a variável no `wrangler.jsonc` para:
-
-```jsonc
-"IMAGE_PROVIDER": "cloudflare"
-```
-
-Depois rode `npx wrangler types` dentro de `worker` e inicie em modo remoto, porque Workers AI é remoto:
+Execute o Worker com acesso ao Workers AI:
 
 ```bash
 npx wrangler dev --remote --ip 0.0.0.0 --port 8787
 ```
 
-O binding `AI` já está configurado. O provider Cloudflare usa `@cf/runwayml/stable-diffusion-v1-5-img2img`, com prompt fixo no backend, parâmetros centralizados e até três tentativas para indisponibilidade temporária. Não há prompt livre no app.
+Endpoints principais:
 
-## Como usar
+```text
+GET /health
+POST /generate
+```
 
-1. Desenhe com o dedo no quadro.
-2. Escolha uma das sete cores, espessura, pincel ou borracha.
-3. Use **Desfazer** ou **Limpar** (com confirmação) se necessário.
-4. Toque em **✨ Dar Vida**.
-5. Compare **Meu desenho** e **Com vida** e, se quiser, salve o resultado na galeria.
+---
 
-## Verificações
+## 📱 Rodando o aplicativo
+
+Em outro terminal, na raiz:
+
+```bash
+npx expo start
+```
+
+Abra o projeto pelo Expo Go. O computador e o celular devem estar acessíveis pela mesma rede durante os testes locais.
+
+---
+
+## 🔐 Variáveis e segurança
+
+Credenciais e configurações privadas não devem ser commitadas.
+
+Arquivos como:
+
+```text
+.env
+.dev.vars
+.wrangler/
+```
+
+estão ignorados pelo Git.
+
+O arquivo `.env.example` contém somente uma configuração de exemplo. O binding do Workers AI é disponibilizado ao Worker pela própria Cloudflare, portanto nenhuma API key do provider fica embutida no aplicativo mobile.
+
+---
+
+## ⚠️ Estado atual do backend
+
+O projeto ainda é um MVP.
+
+O endpoint `/generate` atualmente não possui autenticação ou rate limiting próprios. Antes de disponibilizar o Worker publicamente para usuários reais, ainda será necessário adicionar medidas contra abuso e consumo indevido de recursos de IA.
+
+---
+
+## 🧪 Validação
 
 Na raiz:
 
@@ -80,9 +313,47 @@ npx expo-doctor
 No Worker:
 
 ```bash
-npx wrangler types
+cd worker
 npx tsc --noEmit
-npm test -- --run
+npx wrangler types --check
 ```
 
-O salvamento solicita permissão da galeria apenas depois que a criança toca em **Salvar imagem**. Teste manualmente em um aparelho físico: desenho, troca de ferramentas, borracha, desfazer, limpar, botão inicialmente desativado, loading, erro de rede, resultado, alternância de comparação e permissão/salvamento na galeria.
+---
+
+## 🗺️ Próximos passos
+
+Algumas possibilidades para evolução do projeto:
+
+- proteção do endpoint de geração;
+- rate limiting;
+- melhorias adicionais na experiência mobile;
+- testes em tablets;
+- build standalone Android/iOS;
+- otimização de prompts;
+- evolução das ferramentas de desenho;
+- testes automatizados;
+- publicação de uma versão demonstrativa.
+
+---
+
+## 💡 Motivação
+
+O projeto nasceu da ideia de criar uma experiência de Inteligência Artificial voltada para criatividade infantil sem depender de prompts escritos.
+
+Em vez de pedir para a criança descrever uma imagem, o próprio desenho funciona como a forma de comunicação com a IA.
+
+O objetivo é fazer a tecnologia desaparecer por trás de uma interação simples:
+
+> **Desenhe algo e veja sua criação ganhar vida. ✨**
+
+---
+
+## 👨‍💻 Autor
+
+Desenvolvido por **Álvaro Amorim**.
+
+---
+
+## 📄 Licença
+
+A licença do projeto ainda será definida.
