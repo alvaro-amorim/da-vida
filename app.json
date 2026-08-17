@@ -3,7 +3,7 @@
     "name": "da-vida",
     "slug": "da-vida",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "davida",
     "userInterfaceStyle": "automatic",
@@ -27,6 +27,14 @@
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Permita que o Dá Vida salve imagens na sua galeria.",
+          "savePhotosPermission": "Permita que o Dá Vida salve imagens na sua galeria.",
+          "granularPermissions": ["photo"]
+        }
+      ],
       [
         "expo-splash-screen",
         {
