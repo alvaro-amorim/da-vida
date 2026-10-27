@@ -1,5 +1,13 @@
 # ✨ Dá Vida
 
+## Como avaliar o MVP
+
+Experimento mobile de desenho e geração de imagem, com aplicativo e backend separados. O objetivo desta demonstração é o fluxo **desenho → solicitação → resultado**, com limites de MVP explícitos.
+
+Para uma avaliação inicial sem consumo de IA, use o provider mock descrito abaixo. Confirme estados de carregamento, falha e nova tentativa, comparação entre desenho e resultado e salvamento da imagem. Uma demonstração em mock não comprova integração real com o provider.
+
+A seção **Estado atual do backend** registra as limitações de autenticação e proteção do endpoint. As instruções seguintes separam aplicativo e Worker; não é necessário publicar o serviço para avaliar o código.
+
 **Dá Vida** é um aplicativo mobile experimental em que crianças podem desenhar livremente em um canvas e usar Inteligência Artificial para transformar o desenho em uma ilustração colorida, mantendo a ideia e a composição original.
 
 A proposta é tornar a interação com IA visual, simples e divertida:
